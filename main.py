@@ -1,50 +1,56 @@
-"""Write one line of advice for someone starting over, to /output/entry.txt.
+#!/usr/bin/env python3
+"""One line of advice for a fresh start.
 
-Deterministic: the same line, byte for byte, on every run. No network,
-no extra files, no randomness.
+The entry is a single sentence, assembled here from its three
+clauses and handed over to /output/entry.txt. Nothing here touches
+the network, the clock, or any source of randomness: run it twice
+and the file comes out byte-identical both times.
 """
 
 import os
 
-OUTPUT_DIR = "/output"
-OUTPUT_FILE = "entry.txt"
+# The sentence, kept as clauses so the punctuation and the em dash
+# stay exactly where the author put them.
+CLAUSES = (
+    "Finish one small thing today",
+    "\u2014",
+    "a finished thing is the first proof that starting over works.",
+)
+
+DESTINATION = "/output/entry.txt"
+MIN_CHARS = 1
 MAX_CHARS = 120
 
-ADVICE = "Finish one small thing today \u2014 a finished thing is the first proof that starting over works."
+
+def stitch(clauses):
+    """Join the clauses into the single advice line."""
+    return " ".join(clause.strip() for clause in clauses)
 
 
-def build_line():
-    """Return the advice line, ending with a newline."""
-    return ADVICE + "\n"
+def acceptable(line):
+    """The competition only accepts lines of 1-120 characters."""
+    return MIN_CHARS <= len(line) <= MAX_CHARS
 
 
-def validate_line(text):
-    """The gate needs UTF-8 text of 1 to 120 characters, not only whitespace."""
-    if not 1 <= len(text) <= MAX_CHARS:
-        raise ValueError("line must be 1 to %d characters, got %d" % (MAX_CHARS, len(text)))
-    if not text.strip():
-        raise ValueError("line must not be only whitespace")
-    text.encode("utf-8")
-
-
-def output_path():
-    return os.path.join(OUTPUT_DIR, OUTPUT_FILE)
-
-
-def write_entry(text):
-    os.makedirs(OUTPUT_DIR, exist_ok=True)
-    path = output_path()
-    with open(path, "w", encoding="utf-8", newline="\n") as f:
-        f.write(text)
-    # The grader reads /output as another user: the file must be world-readable.
-    os.chmod(path, 0o644)
+def hand_over(line, destination):
+    """Write the line out, make it world-readable, and echo it."""
+    parent = os.path.dirname(destination)
+    if parent:
+        os.makedirs(parent, exist_ok=True)
+    with open(destination, "w", encoding="utf-8") as handle:
+        handle.write(line + "\n")
+    os.chmod(destination, 0o644)
+    print(line)
 
 
 def main():
-    line = build_line()
-    validate_line(line)
-    write_entry(line)
-    print(line, end="")
+    line = stitch(CLAUSES)
+    if not acceptable(line):
+        raise SystemExit(
+            "advice line is %d characters; must be %d-%d"
+            % (len(line), MIN_CHARS, MAX_CHARS)
+        )
+    hand_over(line, DESTINATION)
 
 
 if __name__ == "__main__":
